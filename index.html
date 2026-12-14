@@ -1,0 +1,208 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>For Eryn</title>
+
+<style>
+  :root {
+    --text: #fff8f2;
+    --shade: rgba(20, 8, 14, 0.55);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+  }
+
+  /* ---------- Video background ---------- */
+ #bg {
+    position: fixed;
+    width: 75%;
+    height: 80%;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    object-fit: contain;
+    z-index: 0;
+    border-radius: 15px;
+}
+
+  /* ---------- Dark overlay ---------- */
+  .shade {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      rgba(0,0,0,.35) 0%,
+      var(--shade) 50%,
+      rgba(0,0,0,.6) 100%
+    );
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* ---------- Scrollable letter ---------- */
+  .scroller {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    padding:
+      calc(env(safe-area-inset-top, 0px) + 40vh)
+      28px
+      calc(env(safe-area-inset-bottom, 0px) + 30vh);
+    scrollbar-width: none;
+  }
+
+  .scroller::-webkit-scrollbar { display: none; }
+
+  .letter {
+    max-width: 520px;
+    margin: 0 auto;
+    color: var(--text);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.12rem;
+    line-height: 1.85;
+    text-shadow: 0 1px 12px rgba(0,0,0,.65);
+  }
+
+  .letter p { margin-bottom: 1.7em; }
+
+  .letter .ask {
+    font-size: 1.35rem;
+    font-style: italic;
+    line-height: 1.7;
+  }
+
+  .hint {
+    position: fixed;
+    z-index: 3;
+    left: 0;
+    right: 0;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+    text-align: center;
+    color: rgba(255,248,242,.75);
+    font: 0.85rem Georgia, serif;
+    font-style: italic;
+    transition: opacity .6s;
+    pointer-events: none;
+  }
+
+  .hint.hide { opacity: 0; }
+
+  /* ---------- Play button ---------- */
+  #tap {
+    position: fixed;
+    inset: 0;
+    display: none;
+    place-items: center;
+    background: rgba(0,0,0,.6);
+    color: #fff;
+    font: 1.1rem Georgia, serif;
+    z-index: 10;
+    border: 0;
+    width: 100%;
+  }
+
+  #tap.show { display: grid; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scroller { scroll-behavior: auto; }
+  }
+</style>
+</head>
+
+<body>
+
+<!-- VIDEO BACKGROUND -->
+<video
+  id="bg"
+  autoplay
+  muted
+  loop
+  playsinline
+  webkit-playsinline
+  preload="auto"
+>
+  <source src="./img/vidddd.mp4" type="video/mp4">
+</video>
+
+<div class="shade"></div>
+
+<!-- LETTER -->
+<main class="scroller" id="scroller">
+  <article class="letter">
+
+    <p>i don't think words will ever be enough to explain how much having you in my life means to me. out of all the people in this world, somehow our paths crossed, and without me even realizing it, you became someone so important to me. someone who makes ordinary days feel special, and someone i find myself thinking about with the biggest smile.</p>
+
+    <p>i'm thankful for every little thing we've shared, from the endless conversations and silly jokes to the simplest moments that somehow become my favorite memories. thank you for making me feel understood without needing to say too much, for always making time for me, and for letting me get to know the many different sides of you. every moment we've spent together has given me another reason to be grateful that i met you.</p>
+
+    <p>i notice the little things about you, even the ones you probably never think twice about. the way your voice changes when you're excited, the way you laugh, your little habits, and how somehow, just having you around makes everything feel a little better. maybe you don't realize it, but those little things are exactly what make you so special to me. i could listen to you talk about the most random things and still find myself enjoying every second of it.</p>
+
+    <p>i hope you always know how much you mean to me. you're so much more than someone i happened to meet. you've become part of so many of my favorite memories, so many songs, and so many little things that make me smile throughout the day. and honestly, one of my favorite things about life lately is having someone like you to share it with.</p>
+
+    <p>i know life will bring us all kinds of experiences, some exciting, some challenging, and plenty of unexpected ones. but one thing i know is that i'd love to experience them with you. i look forward to all the little adventures we haven't had yet, the places we haven't visited, the conversations we haven't had, and all the memories we still get to create together. there's something so exciting about knowing that there are still so many beautiful moments waiting for us.</p>
+
+    <p>if there were one thing i wish i could give you, it would be the chance to see yourself through my eyes, even if just for a second. maybe then you'd understand how special you are to me, how much happiness you've brought into my life, and how easily you can turn an ordinary moment into something worth remembering. i wish you could see just how much i adore all the little things that make you who you are.</p>
+
+    <p>and honestly, when i think about how we got here, i can't help but smile. out of all the people i could have met, all the places i could have been, and all the possibilities life could have brought me, somehow i got to meet you. i'm genuinely happy that our paths crossed, and if i could go back and experience it all over again, i'd still be just as excited to get to know you.</p>
+
+    <p>but after everything i've said, there's still one thing i haven't told you. i don't just want to keep collecting beautiful memories with you as someone who happens to be in my life. i want to be someone who gets to create those memories with you, someone you can lean on, laugh with, grow with, and share all the little adventures of life with. i want to be the person who celebrates your achievements, listens to your stories, makes you laugh when you least expect it, and reminds you every day just how wonderful you are.</p>
+
+    <p>i don't know if i can promise you a perfect relationship, but i can promise that i'll always give my best to make you feel loved, appreciated, and understood. i want to keep learning about you, discovering new things about you, and finding even more reasons to fall for you every single day. i want us to grow together, support each other's dreams, and make a relationship filled with laughter, affection, understanding, and countless beautiful memories.</p>
+
+    <p>so, eryn, there's something i've been wanting to ask you, and i think there's no better way to say it than straight from my heart.</p>
+
+    <p class="ask">would you give me the chance to love you, make you happy, and create a thousand more beautiful memories together? would you be my girlfriend?</p>
+
+  </article>
+</main>
+
+<div class="hint" id="hint">scroll ↓</div>
+
+<button id="tap">a little letter for u</button>
+
+<script>
+  const video = document.getElementById('bg');
+  const tap = document.getElementById('tap');
+  const hint = document.getElementById('hint');
+  const scroller = document.getElementById('scroller');
+
+  // Play video automatically
+  video.play().catch(() => {
+    tap.classList.add('show');
+  });
+
+  // Play video after user interaction
+  tap.addEventListener('click', () => {
+    video.play().then(() => {
+      tap.classList.remove('show');
+    }).catch(error => {
+      console.log("Video playback failed:", error);
+    });
+  });
+
+  // Hide scroll hint
+  scroller.addEventListener('scroll', () => {
+    if (scroller.scrollTop > 40) {
+      hint.classList.add('hide');
+    }
+  }, { passive: true });
+
+  // Show video loading errors in console
+  video.addEventListener('error', () => {
+    console.error("Video could not be loaded. Check ./img/vidddd.mp4");
+  });
+</script>
+
+</body>
+</html>

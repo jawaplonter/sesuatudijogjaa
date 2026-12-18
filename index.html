@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>For Eryn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500&display=swap" rel="stylesheet">
 
 <style>
   :root {
@@ -99,66 +100,61 @@
 
   .hint.hide { opacity: 0; }
 
-  /* ---------- Opening screen ---------- */
+  /* ---------- Opening screen (bunga) ---------- */
   #intro {
     position: fixed;
     inset: 0;
     z-index: 20;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #000;
-    color: #fff8f2;
-    font-family: Georgia, "Times New Roman", serif;f
-    font-size: 1.5rem;
-    letter-spacing: 2px;
+    background: radial-gradient(ellipse at 50% 45%, #3a2420 0%, #1e1210 65%, #0e0807 100%);
     cursor: pointer;
     transition: opacity 1s ease, visibility 1s ease;
+    -webkit-tap-highlight-color: transparent;
   }
-
-/* ---------- Opening screen ---------- */
-#intro {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #000;
-  color: #fff8f2;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.5rem;
-  letter-spacing: 2px;
-  cursor: pointer;
-  transition: opacity 1s ease, visibility 1s ease;
-}
-
-/* ---------- Floating animation ---------- */
-#intro p {
-  animation: floating 10s ease-in-out infinite;
-  will-change: transform;
-}
-
-@keyframes floating {
-  0%, 100% {
-    transform: translateY(15px);
-  }
-
-  50% {
-    transform: translateY(-15px);
-  }
-}
-
-#intro.hide {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
 
   #intro.hide {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
+  }
+
+  #bouquet {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .caption {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 9vh);
+    text-align: center;
+    font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(26px, 7vw, 48px);
+    letter-spacing: 0.04em;
+    color: #ffe9ee;
+    text-shadow: 0 2px 18px rgba(255, 120, 150, 0.45);
+    pointer-events: none;
+  }
+
+  .tap {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 3.5vh);
+    text-align: center;
+    font: italic 0.85rem Georgia, serif;
+    letter-spacing: 1px;
+    color: rgba(255, 233, 238, .65);
+    animation: pulse 2.4s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: .25; }
+    50%      { opacity: .9; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -169,9 +165,11 @@
 
 <body>
 
-<!-- OPENING SCREEN -->
+<!-- OPENING SCREEN: bunga partikel -->
 <div id="intro">
-  <p>Sesuatu di jogja</p>
+  <canvas id="bouquet"></canvas>
+  <div class="caption">Sesuatu Di Jogja</div>
+  <div class="tap">sentuh layar untuk membuka</div>
 </div>
 
 <!-- VIDEO BACKGROUND -->
@@ -220,6 +218,315 @@
 
 <div class="hint" id="hint">scroll ↓</div>
 
+<!-- ANIMASI BUNGA (intro) -->
+<script>
+
+(() => {
+  const canvas = document.getElementById('bouquet');
+  const ctx = canvas.getContext('2d');
+  let W, H, DPR;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---------- helper ----------
+  const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const TAU = Math.PI * 2;
+
+  const P = [];
+  function push(p, size, h, s, l, a, amp) {
+    P.push({
+      x: p[0], y: p[1], z: p[2], size,
+      color: `hsla(${h},${s}%,${l}%,${a})`,
+      phase: rand(0, TAU), amp: amp === undefined ? rand(0.3, 1.0) : amp,
+      sx: 0, sy: 0, sr: 0, d: 0
+    });
+  }
+  function frameOf(n) {
+    const ref = Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+    const u1 = norm(cross(n, ref));
+    return [u1, cross(n, u1)];
+  }
+  const polar = (u1, u2, ang, r) => add(mul(u1, Math.cos(ang) * r), mul(u2, Math.sin(ang) * r));
+
+  // ---------- bentuk kubah bunga (elipsoid) ----------
+  const A = 135, B = 75;
+  const domeY = (x, z) => B * Math.sqrt(Math.max(0, 1 - (x * x + z * z) / (A * A)));
+  const domeN = (x, z) => norm([x / (A * A), domeY(x, z) / (B * B), z / (A * A)]);
+
+  // ---------- kotak bulat + tulle ----------
+  const BOX_R = 146, BOX_TOP = -6, BOX_BOT = -125;
+  for (let i = 0; i < 3200; i++) {            // dinding kotak
+    const ang = rand(0, TAU), y = rand(BOX_BOT, BOX_TOP);
+    const ripple = 1 + 0.012 * Math.sin(ang * 24);
+    push([Math.cos(ang) * BOX_R * ripple, y, Math.sin(ang) * BOX_R * ripple],
+         rand(1, 1.9), rand(335, 350), rand(12, 28), rand(88, 97), 0.8, 0.4);
+  }
+  for (let i = 0; i < 1500; i++) {            // alas kotak
+    const ang = rand(0, TAU), r = BOX_R * Math.sqrt(rand());
+    push([Math.cos(ang) * r, BOX_BOT, Math.sin(ang) * r], rand(1, 1.8), 340, 15, rand(82, 90), 0.8, 0.3);
+  }
+  for (let i = 0; i < 1800; i++) {            // rumbai tulle di tepi atas
+    const ang = rand(0, TAU), k = rand();
+    const r = BOX_R - 8 + k * 34;
+    const y = BOX_TOP + 4 - k * 26 + 7 * Math.sin(ang * 16 + k * 3) ;
+    push([Math.cos(ang) * r, y, Math.sin(ang) * r], rand(1, 2), 340, rand(5, 20), rand(94, 100), rand(0.45, 0.8), 0.6);
+  }
+  for (let i = 0; i < 900; i++) {             // lapisan tulle bergelombang di sisi
+    const ang = rand(0, TAU), y = rand(BOX_BOT + 10, BOX_TOP - 20);
+    const r = BOX_R + 4 + 5 * Math.sin(ang * 10 + y * 0.12);
+    push([Math.cos(ang) * r, y, Math.sin(ang) * r], rand(1.2, 2.2), 0, 0, rand(96, 100), 0.35, 0.6);
+  }
+
+  // ---------- pita pink di depan ----------
+  (function ribbon() {
+    const base = [0, -100, BOX_R + 6];
+    for (let side of [-1, 1]) {
+      for (let i = 0; i < 260; i++) {         // ekor pita
+        const t = rand(), w = rand(-1, 1);
+        const p = [base[0] + side * (6 + 14 * t) + w * 6, base[1] - t * 70, base[2] + 4 + t * 6 + 3 * Math.sin(t * 5)];
+        push(p, rand(1.2, 2.2), rand(328, 338), 90, rand(52, 62), 0.95, 0.4);
+      }
+      for (let i = 0; i < 160; i++) {         // simpul / lengkung
+        const a = rand(0, TAU);
+        push([base[0] + side * (14 + Math.cos(a) * 16), base[1] + 4 + Math.sin(a) * 9, base[2] + 4], rand(1.2, 2), 332, 90, rand(50, 62), 0.95, 0.4);
+      }
+    }
+  })();
+
+  // ---------- isian hijau di bawah bunga ----------
+  for (let i = 0; i < 1500; i++) {
+    const ang = rand(0, TAU), r = 128 * Math.sqrt(rand());
+    const x = Math.cos(ang) * r, z = Math.sin(ang) * r;
+    push([x, domeY(x, z) * 0.85, z], rand(1.5, 2.6), rand(110, 140), 35, rand(20, 32), 0.9, 0.4);
+  }
+
+  // ---------- jenis bunga ----------
+  function lily(c, n, s) {
+    const [u1, u2] = frameOf(n);
+    const L = 62 * s, Wd = 15 * s, spin = rand(0, 1);
+    for (let k = 0; k < 6; k++) {
+      const ang = spin + k * Math.PI / 3;
+      const r = polar(u1, u2, ang, 1), tg = polar(u1, u2, ang + Math.PI / 2, 1);
+      for (let i = 0; i < 230; i++) {
+        const u = Math.pow(rand(), 0.85), v = rand(-1, 1);
+        const width = Wd * (Math.pow(Math.sin(Math.PI * (0.05 + 0.95 * u)), 0.7) * 0.9 + 0.1 * (1 - u));
+        const axial = L * 0.3 * Math.sin(u * 2.1) * (1 - 0.7 * u * u) + Wd * 0.2 * v * v;
+        const p = add(c, add(add(mul(n, axial), mul(r, L * u * 0.98)), mul(tg, v * width)));
+        const mid = 1 - Math.abs(v);
+        const t = smooth(0.08, 0.42, u);
+        const h = 50 - 58 * t;                       // kuning -> pink koral
+        const sat = 88 - 12 * t;
+        const lig = 62 + 12 * t - 8 * mid * t * (Math.random() < 0.4 ? 1 : 0);
+        push(p, rand(1, 1.9), h, sat, lig, 0.95);
+        if (u > 0.25 && u < 0.7 && Math.random() < 0.03) push(p, 1.4, 345, 85, 45, 0.9);
+      }
+    }
+    for (let k = 0; k < 6; k++) {                    // benang sari
+      const ang = spin + 0.5 + k * Math.PI / 3 + rand(-0.1, 0.1);
+      const r = polar(u1, u2, ang, 1);
+      for (let i = 0; i < 18; i++) {
+        const t = i / 17;
+        push(add(c, add(mul(n, 14 * s * t + 4), mul(r, 24 * s * t))), 0.9, 70, 35, 78, 0.9, 0.3);
+      }
+      const tip = add(c, add(mul(n, 18 * s), mul(r, 24 * s)));
+      for (let i = 0; i < 14; i++) push(add(tip, [rand(-2, 2), rand(-2, 2), rand(-2, 2)]), rand(1.2, 2), rand(15, 28), 90, rand(38, 50), 1, 0.3);
+    }
+  }
+
+  function rose(c, n, s) {
+    const [u1, u2] = frameOf(n);
+    const R = 31 * s, h0 = rand(342, 352);
+    for (let i = 0; i < 700; i++) {
+      const th = 1.95 * Math.sqrt(rand()), ph = rand(0, TAU);
+      const p = add(c, add(mul(n, R * 0.75 * Math.cos(th)), polar(u1, u2, ph, R * Math.sin(th))));
+      const wave = Math.sin(th * 8 - ph * 1.0);      // garis spiral kelopak
+      const l = 44 + 14 * wave + 10 * Math.min(1, th / 1.9);
+      push(p, rand(1.1, 2.1), h0, 78 + 8 * wave, l, 0.97, 0.4);
+    }
+  }
+
+  function anemone(c, n, s) {
+    const [u1, u2] = frameOf(n);
+    for (let k = 0; k < 8; k++) {
+      const ang = k * Math.PI / 4 + rand(0, 0.1);
+      const r = polar(u1, u2, ang, 1), tg = polar(u1, u2, ang + Math.PI / 2, 1);
+      for (let i = 0; i < 70; i++) {
+        const u = Math.pow(rand(), 0.8), v = rand(-1, 1);
+        const w = 13 * s * Math.sin(Math.PI * (0.1 + 0.9 * u)) ** 0.6;
+        const p = add(c, add(add(mul(n, 6 * s * Math.sin(u * 2) ), mul(r, 38 * s * u)), mul(tg, v * w)));
+        push(p, rand(1.1, 2), rand(348, 356), 88, rand(34, 48) + 8 * u, 0.97);
+      }
+    }
+    for (let i = 0; i < 150; i++) {
+      const a = rand(0, TAU), rr = rand(2, 9) * s;
+      push(add(c, add(mul(n, 5 * s), polar(u1, u2, a, rr))), rand(1, 1.8), 48, 90, rand(52, 62), 1);
+    }
+  }
+
+  function gerbera(c, n, s) {
+    const [u1, u2] = frameOf(n);
+    for (let k = 0; k < 28; k++) {
+      const ang = k * TAU / 28 + rand(0, 0.05);
+      const r = polar(u1, u2, ang, 1), tg = polar(u1, u2, ang + Math.PI / 2, 1);
+      for (let i = 0; i < 16; i++) {
+        const u = rand(0.2, 1), v = rand(-1, 1);
+        const p = add(c, add(add(mul(n, 3 * s * Math.sin(u * 2.5)), mul(r, 38 * s * u)), mul(tg, v * 3.4 * s * (1 - 0.4 * u))));
+        push(p, rand(1, 1.7), rand(336, 346), 70, rand(84, 92), 0.97);
+      }
+    }
+    for (let i = 0; i < 260; i++) {
+      const a = rand(0, TAU), rr = rand(0, 11) * s;
+      const ring = rr < 3 * s ? 'y' : rr < 6.5 * s ? 'd' : 'y';
+      const p = add(c, add(mul(n, 3 * s), polar(u1, u2, a, rr)));
+      if (ring === 'd') push(p, 1.4, 25, 50, rand(14, 24), 1, 0.2);
+      else push(p, 1.5, 47, 92, rand(55, 65), 1, 0.2);
+    }
+  }
+
+  function pom(c, n, s) {
+    const R = 17 * s;
+    for (let i = 0; i < 260; i++) {
+      const d = norm([rand(-1, 1), rand(-0.2, 1), rand(-1, 1)]);
+      const dd = norm(add(d, mul(n, 0.8)));
+      push(add(c, mul(dd, R * rand(0.7, 1.15))), rand(1.2, 2.1), rand(330, 340), rand(45, 65), rand(84, 93), 0.97);
+    }
+  }
+
+  // ---------- ranting hijau + bunga biru kecil ----------
+  function sprig(x, z, dirAng, len) {
+    const y0 = domeY(x, z) + 6;
+    const d = [Math.cos(dirAng), 0.35, Math.sin(dirAng)];
+    const nd = norm(d);
+    const side = norm(cross(nd, [0, 1, 0]));
+    for (let i = 0; i < 40; i++) {
+      const t = i / 39;
+      push([x + nd[0] * len * t, y0 + nd[1] * len * t, z + nd[2] * len * t], 1, 120, 40, 32, 0.9, 0.3);
+    }
+    for (let j = 1; j < 9; j++) {
+      const t = j / 9;
+      const base = [x + nd[0] * len * t, y0 + nd[1] * len * t, z + nd[2] * len * t];
+      for (let sd of [-1, 1]) for (let i = 0; i < 10; i++) {
+        const u = rand();
+        push(add(base, add(mul(side, sd * u * 10), [0, u * 3, 0])), rand(1, 1.6), rand(115, 140), 55, rand(32, 46), 0.95);
+      }
+    }
+    const tip = [x + nd[0] * len, y0 + nd[1] * len, z + nd[2] * len];
+    for (let i = 0; i < 16; i++) push(add(tip, [rand(-5, 5), rand(-3, 3), rand(-5, 5)]), rand(1.3, 2.2), rand(208, 222), 70, rand(66, 78), 1);
+  }
+
+  // ---------- susun bunga di kubah ----------
+  const layout = [
+    ['rose',   -8, -8, 1.15, 6], ['rose', 38, -74, 0.85, 6], ['rose', 90, 50, 1.05, 6], ['rose', -58, -4, 0.8, 6],
+    ['gerbera', -92, 22, 1, 8], ['gerbera', 50, 26, 0.95, 8],
+    ['anemone', -78, 70, 1, 8],
+    ['pom', -40, -40, 0.9, 10], ['pom', 102, 8, 1, 10], ['pom', 72, -82, 0.8, 10],
+    ['lily', -92, -52, 1.0, 16], ['lily', 84, -38, 1.0, 16], ['lily', -8, 68, 1.1, 18]
+  ];
+  const makers = { rose, gerbera, anemone, pom, lily };
+  layout.forEach(([type, x, z, s, lift]) => {
+    const n = domeN(x, z);
+    const c = add([x, domeY(x, z), z], mul(n, lift));
+    makers[type](c, n, s);
+  });
+  sprig(-45, 5, Math.PI * 1.0, 60); sprig(-30, -15, Math.PI * 1.2, 55);
+  sprig(20, 5, 0.1, 55); sprig(60, -30, -0.3, 60); sprig(-20, 40, Math.PI * 0.75, 50);
+
+  // ---------- kartu ucapan di belakang ----------
+  (function card() {
+    const c = [0, 70, -92];
+    const u = [1, 0, 0], v = norm([0, 0.55, -0.83]);
+    const cw = 40, ch = 62;
+    for (let i = 0; i < 1400; i++) {
+      const a = rand(-cw, cw), b = rand(0, ch);
+      const edge = Math.min(cw - Math.abs(a), b, ch - b);
+      const p = add(c, add(mul(u, a), mul(v, b)));
+      if (edge < 4) push(p, rand(1.2, 1.9), 335, 85, rand(70, 80), 1, 0.15);
+      else push(p, rand(1.2, 1.9), 0, 0, 98, 1, 0.15);
+    }
+    for (let k = 0; k < 4; k++) for (let i = 0; i < 70; i++) {     // baris teks
+      const a = rand(-cw * 0.7, cw * 0.7 * (k === 3 ? 0.5 : 1)), b = ch * (0.18 + k * 0.1);
+      push(add(c, add(mul(u, a), mul(v, b))), 1.2, 335, 40, 55, 1, 0.1);
+    }
+    for (let i = 0; i < 40; i++) {                                // logo kecil di atas
+      const a = rand(-14, 14), b = ch * 0.85 + rand(-3, 3);
+      push(add(c, add(mul(u, a), mul(v, b))), 1.3, 335, 80, 60, 1, 0.1);
+    }
+  })();
+
+  // ---------- render ----------
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ROT_SPEED = reduce ? 0.06 : 0.3;     // kecepatan rotasi (rad/detik)
+  const FLOAT_AMP = reduce ? 3 : 10;         // tinggi floating
+  const TILT = 1.0;                          // sudut pandang dari depan-atas (rad); 1.57 = tegak lurus dari atas
+  const FOCAL = 900;
+
+  // layar kecil (HP): kurangi jumlah partikel agar tetap lancar
+  if (window.innerWidth < 700) {
+    let k = 0;
+    for (let i = 0; i < P.length; i++) {
+      if (Math.random() < 0.65) { P[i].size *= 1.2; P[k++] = P[i]; }
+    }
+    P.length = k;
+  }
+
+  let running = true;
+  window.stopBouquet = () => { running = false; };
+  let last = performance.now(), ang = 0, time = 0;
+
+  function frame(now) {
+    if (!running) return;
+    const dt = Math.min((now - last) / 1000, 0.05); last = now;
+    time += dt; ang += ROT_SPEED * dt;
+
+    ctx.clearRect(0, 0, W, H);
+    const scale = Math.min(W, H * 0.85) / 560;
+    const cx = W / 2, cy = H * 0.45;
+    const bob = Math.sin(time * 0.9) * FLOAT_AMP;
+    const tilt = TILT + Math.sin(time * 0.6) * 0.04;
+    const cY = Math.cos(ang), sY = Math.sin(ang), cX = Math.cos(tilt), sX = Math.sin(tilt);
+
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i];
+      const x = p.x + Math.sin(time * 1.3 + p.phase) * p.amp;
+      const y = p.y + 30 + Math.cos(time * 1.1 + p.phase * 1.7) * p.amp;
+      const z = p.z + Math.sin(time * 0.9 + p.phase * 2.3) * p.amp;
+      const rx = x * cY + z * sY;
+      const rz = -x * sY + z * cY;
+      const sy = y * cX - rz * sX;
+      p.d = -(y * sX + rz * cX);               // makin besar = makin jauh
+      const f = FOCAL / (FOCAL + p.d);
+      p.sx = cx + rx * f * scale;
+      p.sy = cy - (sy + bob) * f * scale;
+      p.sr = p.size * f * scale * 1.1;
+    }
+    P.sort((a, b) => b.d - a.d);               // gambar dari belakang ke depan
+
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i];
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, p.sr, 0, TAU);
+      ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+</script>
+
+<!-- LOGIKA HALAMAN -->
 <script>
   const video = document.getElementById('bg');
   const hint = document.getElementById('hint');
@@ -229,7 +536,7 @@
   // Lock scrolling before entering
   scroller.style.overflowY = 'hidden';
 
-  // Open letter after clicking the intro screen
+  // Open letter after touching the intro screen
   intro.addEventListener('click', () => {
     intro.classList.add('hide');
 
@@ -241,9 +548,10 @@
       console.log("Video playback failed:", error);
     });
 
-    // Remove intro screen after transition
+    // Remove intro screen after transition, stop bouquet animation
     setTimeout(() => {
       intro.style.display = 'none';
+      if (window.stopBouquet) window.stopBouquet();
     }, 1000);
   });
 

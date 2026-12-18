@@ -76,9 +76,19 @@
     text-shadow: 0 1px 12px rgba(0,0,0,.65);
   }
 
-  .letter p { margin-bottom: 1.7em; }
+  .letter p {
+    margin-bottom: 1.7em;
+    opacity: 0;
+    transform: translateY(22px);
+    transition: opacity 1.4s ease, transform 1.4s ease;
+    will-change: opacity, transform;
+  }
+
+  .letter p.in { opacity: 1; transform: none; }
 
   .letter .ask {
+    transition-duration: 2.2s;
+    transition-delay: .25s;
     font-size: 1.35rem;
     font-style: italic;
     line-height: 1.7;
@@ -105,17 +115,21 @@
     position: fixed;
     inset: 0;
     z-index: 20;
-    background: radial-gradient(ellipse at 50% 45%, #3a2420 0%, #1e1210 65%, #0e0807 100%);
     cursor: pointer;
-    transition: opacity 1s ease, visibility 1s ease;
     -webkit-tap-highlight-color: transparent;
   }
 
-  #intro.hide {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
+  .intro-bg {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 45%, #3a2420 0%, #1e1210 65%, #0e0807 100%);
+    transition: opacity 1.6s ease;
   }
+
+  #intro.leaving { pointer-events: none; }
+  #intro.leaving .intro-bg { opacity: 0; }
+  #intro.leaving .caption,
+  #intro.leaving .tap { opacity: 0; animation: none; }
 
   #bouquet {
     position: absolute;
@@ -137,6 +151,7 @@
     letter-spacing: 0.04em;
     color: #ffe9ee;
     text-shadow: 0 2px 18px rgba(255, 120, 150, 0.45);
+    transition: opacity .8s ease;
     pointer-events: none;
   }
 
@@ -149,6 +164,7 @@
     letter-spacing: 1px;
     color: rgba(255, 233, 238, .65);
     animation: pulse 2.4s ease-in-out infinite;
+    transition: opacity .6s ease;
     pointer-events: none;
   }
 
@@ -159,6 +175,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .scroller { scroll-behavior: auto; }
+    .letter p { transform: none; transition-duration: .01s; }
   }
 </style>
 </head>
@@ -167,9 +184,10 @@
 
 <!-- OPENING SCREEN: bunga partikel -->
 <div id="intro">
+  <div class="intro-bg"></div>
   <canvas id="bouquet"></canvas>
   <div class="caption">Sesuatu Di Jogja</div>
-  <div class="tap">sentuh layar untuk membuka</div>
+  <div class="tap">Tap to open sayang 😙</div>
 </div>
 
 <!-- VIDEO BACKGROUND -->
@@ -481,8 +499,23 @@
   }
 
   let running = true;
+  let scatterAt = -1;
   window.stopBouquet = () => { running = false; };
   let last = performance.now(), ang = 0, time = 0;
+
+  // saat layar disentuh: tiap partikel terbang pelan seperti kelopak tertiup angin lalu memudar
+  window.scatterBouquet = () => {
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i];
+      const h = Math.hypot(p.x, p.z) || 1;
+      const sp = rand(30, 120);
+      p.vx = (p.x / h) * sp * 0.6 + rand(-25, 25) + 35;   // +35 = hembusan angin ke kanan
+      p.vz = (p.z / h) * sp * 0.6 + rand(-25, 25);
+      p.vy = rand(25, 95);
+      p.delay = Math.max(0, (p.y + 130) / 220) * 0.55 + rand(0, 0.35); // bagian atas terbang dulu
+    }
+    scatterAt = time;
+  };
 
   function frame(now) {
     if (!running) return;
@@ -498,9 +531,17 @@
 
     for (let i = 0; i < P.length; i++) {
       const p = P[i];
-      const x = p.x + Math.sin(time * 1.3 + p.phase) * p.amp;
-      const y = p.y + 30 + Math.cos(time * 1.1 + p.phase * 1.7) * p.amp;
-      const z = p.z + Math.sin(time * 0.9 + p.phase * 2.3) * p.amp;
+      let x = p.x + Math.sin(time * 1.3 + p.phase) * p.amp;
+      let y = p.y + 30 + Math.cos(time * 1.1 + p.phase * 1.7) * p.amp;
+      let z = p.z + Math.sin(time * 0.9 + p.phase * 2.3) * p.amp;
+      p.a = 1;
+      if (scatterAt >= 0) {
+        const s = Math.max(0, time - scatterAt - p.delay);
+        x += p.vx * s + Math.sin(s * 3 + p.phase) * 6 * s;
+        y += p.vy * s;
+        z += p.vz * s;
+        p.a = 1 - smooth(0.35, 1.7, s);
+      }
       const rx = x * cY + z * sY;
       const rz = -x * sY + z * cY;
       const sy = y * cX - rz * sX;
@@ -508,17 +549,20 @@
       const f = FOCAL / (FOCAL + p.d);
       p.sx = cx + rx * f * scale;
       p.sy = cy - (sy + bob) * f * scale;
-      p.sr = p.size * f * scale * 1.1;
+      p.sr = p.size * f * scale * 1.1 * (0.6 + 0.4 * p.a);
     }
     P.sort((a, b) => b.d - a.d);               // gambar dari belakang ke depan
 
     for (let i = 0; i < P.length; i++) {
       const p = P[i];
+      if (p.a < 0.02) continue;
+      ctx.globalAlpha = p.a;
       ctx.fillStyle = p.color;
       ctx.beginPath();
       ctx.arc(p.sx, p.sy, p.sr, 0, TAU);
       ctx.fill();
     }
+    ctx.globalAlpha = 1;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -536,9 +580,26 @@
   // Lock scrolling before entering
   scroller.style.overflowY = 'hidden';
 
+  // Surat muncul per paragraf saat terbaca
+  const paras = document.querySelectorAll('.letter p');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }
+    });
+  }, { root: scroller, threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+
   // Open letter after touching the intro screen
+  let opened = false;
   intro.addEventListener('click', () => {
-    intro.classList.add('hide');
+    if (opened) return;
+    opened = true;
+
+    // Bunga menyebar jadi kelopak, latar intro memudar
+    intro.classList.add('leaving');
+    if (window.scatterBouquet) window.scatterBouquet();
 
     // Enable scrolling
     scroller.style.overflowY = 'auto';
@@ -548,11 +609,14 @@
       console.log("Video playback failed:", error);
     });
 
+    // Paragraf mulai muncul saat kelopak mulai terbang
+    setTimeout(() => paras.forEach(p => io.observe(p)), 900);
+
     // Remove intro screen after transition, stop bouquet animation
     setTimeout(() => {
       intro.style.display = 'none';
       if (window.stopBouquet) window.stopBouquet();
-    }, 1000);
+    }, 2800);
   });
 
   // Hide scroll hint
